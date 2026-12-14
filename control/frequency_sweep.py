@@ -14,12 +14,12 @@ from sonicsurface.phase_source import load_phase_vector
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 SERVICE_URL = "http://127.0.0.1:8765"
 OPTIMIZER_CONFIG = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_FILE = (
     REPOSITORY_ROOT
     / "outputs"
-    / "pde_homogeneous_16x16"
+    / "bem_free_16x16"
     / "front_focus_alg_phases.npz"
 )
 NPZ_KEY = "phases_rad"

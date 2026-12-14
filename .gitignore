@@ -5,9 +5,6 @@ __pycache__/
 .trae-html-share-packages/
 .cuda_cache/
 .cupy_cache/
-.warp_cache/
-ppt_ref/
-comsol_comparison/
 control/sonicsurface.local.yaml
 models/mano/*.pkl
 models/mano/**/*.pkl
@@ -21,18 +18,7 @@ phase_response_basis.npy
 phase_response_basis.npy.json
 phase_response_basis.npy.json.tmp
 outputs/
-outputs/baseline_test_deps/
 *.npz
 *_basis.npy
 *_basis.npy.json
 *_visualization.png
-
-# Published research archive packages and reproducible result artifacts.
-!research_archive/
-!research_archive/**/
-!research_archive/**/*.npz
-!research_archive/**/*.npy
-research_archive/**/phase_response_basis.npy
-
-# Published gradient-ablation results, excluding the rebuildable response basis.
-research_archive/gradient_ablation/**/phase_response_basis.npy

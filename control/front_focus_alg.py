@@ -1,4 +1,4 @@
-"""Optimize a static front focus with the configured PDE and optionally transmit it."""
+"""Optimize a static front focus with the configured BEM and optionally transmit it."""
 
 from __future__ import annotations
 
@@ -29,12 +29,12 @@ MODULATION_FREQUENCY_HZ = 120
 DUTY_CYCLE = 0.5
 HOLD_SECONDS = None
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT
     / "outputs"
-    / "pde_homogeneous_16x16"
+    / "bem_free_16x16"
     / "front_focus_alg_phases.npz"
 )
 
@@ -59,7 +59,7 @@ def _cache_metadata(config_file: Path) -> dict:
         "target_m": _target().tolist(),
         "optimization_iterations": OPTIMIZATION_ITERATIONS,
         "phase_unit": "rad",
-        "algorithm_source": "corrected_pde_target_response",
+        "algorithm_source": "bem_target_response",
         "linear_solver": config_data.get("solver", {}).get("backend"),
     }
 
@@ -158,11 +158,11 @@ def run_algorithm_front_focus(offline: bool = False, config_file: Path = CONFIG_
         import sys
         sys.path[:0] = [str(REPOSITORY_ROOT), str(REPOSITORY_ROOT / "src")]
         from algorithm.config import SimulationConfig
-        from algorithm.solvers import HelmholtzDirectSolver
+        from algorithm.bem.scene_solver import BemSceneSolver
 
         cfg = SimulationConfig.from_yaml(config_file)
         cfg.targets = [_target().tolist()]
-        solver = HelmholtzDirectSolver(cfg)
+        solver = BemSceneSolver(cfg)
         try:
             target = _target()[None, :]
             response = solver.target_response(target)
@@ -175,7 +175,7 @@ def run_algorithm_front_focus(offline: bool = False, config_file: Path = CONFIG_
             np.savez_compressed(
                 output,
                 target_m=target,
-                pde_response=response,
+                bem_response=response,
                 algorithm_phases_rad=phases,
                 official_phases_rad=reference,
                 algorithm_field=algorithm_field,
@@ -184,7 +184,7 @@ def run_algorithm_front_focus(offline: bool = False, config_file: Path = CONFIG_
         finally:
             solver.close()
         print(
-            "[离线 PDE] "
+            "[离线 BEM] "
             f"算法相位目标振幅={abs(algorithm_field[0]):.6f} 1/m，"
             f"官方相位目标振幅={abs(reference_field[0]):.6f} 1/m，"
             f"比值={abs(algorithm_field[0])/abs(reference_field[0]):.6%}；"
@@ -250,7 +250,7 @@ def run_algorithm_front_focus(offline: bool = False, config_file: Path = CONFIG_
 
 def main() -> None:
     import argparse
-    parser = argparse.ArgumentParser(description="PDE-optimized SonicSurface front focus")
+    parser = argparse.ArgumentParser(description="BEM-optimized SonicSurface front focus")
     parser.add_argument("--offline", action="store_true", help="只生成相位与对拍，不连接控制服务")
     parser.add_argument("--config", type=Path, default=CONFIG_FILE)
     args = parser.parse_args()

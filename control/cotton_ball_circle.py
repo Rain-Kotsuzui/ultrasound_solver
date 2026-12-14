@@ -21,7 +21,7 @@ else:
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT

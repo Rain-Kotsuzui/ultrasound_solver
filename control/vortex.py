@@ -1,4 +1,4 @@
-"""Optimize and transmit a fixed acoustic vortex with the corrected PDE."""
+"""Optimize and transmit a fixed acoustic vortex with the corrected BEM."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ else:
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT
@@ -111,7 +111,7 @@ def _cache_metadata(config_file: Path) -> dict:
         "optimization_iterations": OPTIMIZATION_ITERATIONS,
         "max_evaluations": MAX_EVALUATIONS,
         "phase_unit": "rad",
-        "algorithm_source": "corrected_pde_vortex_mode",
+        "algorithm_source": "bem_vortex_mode",
     }
 
 
@@ -287,7 +287,7 @@ def load_phase_cache(
         with np.load(cache_file, allow_pickle=False) as data:
             metadata = json.loads(str(data["metadata"]))
             points = np.asarray(data["sample_points_m"], dtype=np.float64)
-            response = np.asarray(data["pde_response"], dtype=np.complex128)
+            response = np.asarray(data["bem_response"], dtype=np.complex128)
             phases = np.asarray(data["phases_rad"], dtype=np.float64)
             continuous = VortexMetrics(
                 *np.asarray(data["continuous_metrics"], dtype=np.float64)
@@ -326,14 +326,14 @@ def prepare_vortex_phases(
     if not force_recompute:
         cached = load_phase_cache(config_file, cache_file)
         if cached is not None:
-            print(f"[缓存] 使用已生成的 PDE 涡旋相位：{cache_file}")
+            print(f"[缓存] 使用已生成的 BEM 涡旋相位：{cache_file}")
             return cached
 
     src_path = str(REPOSITORY_ROOT / "src")
     if src_path not in sys.path:
         sys.path.insert(0, src_path)
     from algorithm.config import SimulationConfig
-    from algorithm.solvers import HelmholtzDirectSolver
+    from algorithm.bem.scene_solver import BemSceneSolver
 
     target = _target()
     points, angles = _sample_points(
@@ -343,7 +343,7 @@ def prepare_vortex_phases(
     )
     desired_mode = np.exp(1j * TOPOLOGICAL_CHARGE * angles)
     cfg = SimulationConfig.from_yaml(config_file)
-    solver = HelmholtzDirectSolver(cfg)
+    solver = BemSceneSolver(cfg)
     try:
         response = solver.target_response(points)
         centers = np.asarray(solver.transducers.centers, dtype=np.float64)
@@ -389,7 +389,7 @@ def prepare_vortex_phases(
 
     continuous = _metrics(response, phases, desired_mode)
     quantized = _metrics(response, _quantized_phases(phases), desired_mode)
-    _print_metrics("PDE 连续相位", continuous)
+    _print_metrics("BEM 连续相位", continuous)
     _print_metrics("硬件 32 档", quantized)
     _validate_hardware_metrics(quantized)
 
@@ -397,7 +397,7 @@ def prepare_vortex_phases(
     np.savez_compressed(
         cache_file,
         sample_points_m=points,
-        pde_response=response,
+        bem_response=response,
         phases_rad=phases,
         quantized_phases_rad=_quantized_phases(phases),
         continuous_metrics=np.asarray(
@@ -427,7 +427,7 @@ def prepare_vortex_phases(
         ),
     )
     print(
-        f"[预计算] PDE 涡旋相位已保存：{cache_file}；"
+        f"[预计算] BEM 涡旋相位已保存：{cache_file}；"
         f"场评估={result.nfev}"
     )
     return phases, response, continuous, quantized
@@ -443,7 +443,7 @@ def run_vortex(
         config_file=config_file,
         force_recompute=force_recompute,
     )
-    _print_metrics("PDE 连续相位", continuous)
+    _print_metrics("BEM 连续相位", continuous)
     _print_metrics("硬件 32 档", quantized)
     _validate_hardware_metrics(quantized)
     if offline:
@@ -490,7 +490,7 @@ def run_vortex(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="PDE-optimized fixed acoustic vortex"
+        description="BEM-optimized fixed acoustic vortex"
     )
     parser.add_argument(
         "--offline",

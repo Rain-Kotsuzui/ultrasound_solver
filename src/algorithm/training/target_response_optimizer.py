@@ -1,4 +1,4 @@
-"""Memory-bounded focal-pressure optimization from discrete PDE responses."""
+"""Memory-bounded focal-pressure optimization from BEM target responses."""
 from dataclasses import dataclass
 
 import numpy as np

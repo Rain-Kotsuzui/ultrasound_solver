@@ -1,0 +1,43 @@
+# SonicSurface 256-channel free-space BEM scene. Grid only samples optional fields.
+mode: phase_optimization
+algorithm: adjoint
+algorithm_options:
+  optimizer: lbfgsb
+physics:
+  sound_speed: 346.0
+  medium_density: 1.21
+transducer_specs:
+  frequency: 40000.0
+  array_n: 16
+  diameter: 0.009
+  pitch: 0.0105
+  geometry: sonicsurface_reference
+  reference_anchor_m: [0.08, 0.08]
+domain:
+  origin_m: [-0.04, -0.04, 0.0]
+  box_size: [0.24, 0.24, 0.16]
+  grid_size: [25, 25, 17]
+boundary_conditions:
+  "-x": open
+  "+x": open
+  "-y": open
+  "+y": open
+  "-z": reflecting
+  "+z": open
+targets:
+  - point: [0.08, 0.08, 0.12]
+obstacles: []
+solver:
+  backend: bem
+  bem_rtol: 1.0e-5
+training:
+  loss_type: focal_pressure
+  initial_phase: response
+  background_weight: 0.0
+  load_basis_to_gpu: false
+  show_loss_curve: false
+  iterations: 300
+  max_evaluations: 600
+io:
+  output_file: outputs/bem_free_16x16/result.npz
+  auto_visualize: false

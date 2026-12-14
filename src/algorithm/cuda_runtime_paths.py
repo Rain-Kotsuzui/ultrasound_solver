@@ -16,8 +16,8 @@ def add_cuda_dll_directories() -> None:
 
     On Windows, packages such as ``nvidia-cublas-cu12`` install DLLs under
     ``site-packages/nvidia/<lib>/bin``. Some launch contexts do not put those
-    folders on the DLL search path, causing imports such as ``cupy`` or
-    ``nvmath.bindings.cublas`` to fail with Windows error 126 even though the
+    folders on the DLL search path, causing imports such as ``cupy``
+    to fail with Windows error 126 even though the
     wheel files are present.
     """
     global _ADDED
@@ -38,7 +38,6 @@ def add_cuda_dll_directories() -> None:
         "nvidia/cufft/bin",
         "nvidia/curand/bin",
         "nvidia/nvjitlink/bin",
-        "nvidia/cudss/bin",
         "cutensor/bin",
         "cuda_bindings.libs",
         "cuda_core.libs",

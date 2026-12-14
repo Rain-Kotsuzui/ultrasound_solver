@@ -29,7 +29,7 @@ else:
 # ======================================================================
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT
@@ -265,7 +265,7 @@ def _playback_hz(playback_point_count: int, traversal_seconds: float) -> float:
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="PDE-optimized focus moving along all twelve cube edges"
+        description="BEM-optimized focus moving along all twelve cube edges"
     )
     parser.add_argument(
         "--points-per-edge",

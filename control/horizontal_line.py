@@ -28,7 +28,7 @@ else:
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT
@@ -180,7 +180,7 @@ def prepare_horizontal_line_phases(
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="PDE-optimized horizontal focal-point line trajectory"
+        description="BEM-optimized horizontal focal-point line trajectory"
     )
     parser.add_argument(
         "--point-count",

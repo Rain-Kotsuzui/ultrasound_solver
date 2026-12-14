@@ -105,8 +105,8 @@ class _Clock:
 class FocusSession:
     """Real-time response rows for a moving obstacle.
 
-    Defaults are the measured real-time settings (``bem_study/speed_profile.py``, hand
-    at lambda/4): GMRES rtol 1e-2, 3 x 8 aperture quadrature for the scattered term,
+    Defaults use a hand surface at lambda/4: GMRES rtol 1e-2,
+    3 x 8 aperture quadrature for the scattered term,
     512-element block-Jacobi preconditioner, float16 matrix storage; the phases reach
     99.999 % of the optimal focus of a tight solve.
     """

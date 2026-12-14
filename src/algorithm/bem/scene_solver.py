@@ -1,14 +1,12 @@
-"""``solver.backend: bem`` — rigid-obstacle BEM as a field model for the main pipeline.
+"""Rigid-obstacle BEM scene model with exact targets and optional sampled fields.
 
-Same scene description and outputs as ``HelmholtzDirectSolver`` (full-grid response
-basis in Fortran voxel order, exact target responses, field unit 1/m), so phase
-optimisation, losses, gradients, result files and the visualiser are unchanged.
+Full-grid response bases use Fortran voxel order; the field unit is 1/m.
 
-Physics relative to the PDE:
-* source: upstream's sinc Neumann apertures (``physics/sinc_aperture.py``), unchanged;
+Physics:
+* source: sinc Neumann apertures (``physics/sinc_aperture.py``);
 * ``-z`` reflecting baffle and other reflecting faces: exact image planes (at most
-  one per axis); ``open`` faces: true free space, so ``solver.pml`` is not needed
-  and ignored; ``soft``/``impedance`` faces and material fields are not supported;
+  one per axis); ``open`` faces: true free space;
+  ``soft``/``impedance`` faces and material fields are not supported;
 * obstacles: rigid surfaces of exactly the configured geometry (sphere, mesh; any
   number). The ``material`` block is ignored: the default material (rho 1250,
   c 2200) differs from a rigid body by ~0.1 %. A warning is raised below 100x the
@@ -34,7 +32,7 @@ import numpy as np
 
 from algorithm.bem.realtime import Apertures, aperture_responses
 from algorithm.bem.solver import RigidBEM, aperture_sources, icosphere
-from algorithm.physics.conservative_helmholtz import FACES, boundary_type
+from algorithm.physics.boundaries import FACES, boundary_type
 from algorithm.physics.transducer_array import TransducerArray
 from algorithm.training.phase_response_basis import PhaseResponseBasis
 
@@ -55,7 +53,7 @@ def planes_from_config(cfg):
         raise ValueError("bem backend needs the -z face at z = 0 to be the reflecting baffle")
     if len({axis for axis, _ in planes}) != len(planes):
         raise NotImplementedError("bem backend: opposite reflecting faces form a waveguide "
-                                  "(infinite images); use cudss_hybrid_direct for that scene")
+                                  "(infinite images); configure at most one reflecting face per axis")
     return planes
 
 
@@ -93,7 +91,7 @@ SOLVE_BATCH = 32  # right-hand sides per lockstep GMRES (memory: 2 x 32 x (resta
 
 
 class BemSceneSolver:
-    """Field model with the interface the pipeline uses from HelmholtzDirectSolver."""
+    """BEM target responses, optional sampled fields and response basis storage."""
 
     MODEL_VERSION = "bem_rigid_sinc_neumann_v1"
 
@@ -107,7 +105,7 @@ class BemSceneSolver:
         if not np.isclose(self.origin[2], 0.0) or np.any(self.transducers.centers[:, 2] != 0):
             raise ValueError("bem backend: the transducers and the baffle must lie at z = 0")
         if cfg.physics.material_field_file:
-            raise NotImplementedError("bem backend: material fields need cudss_hybrid_direct")
+            raise NotImplementedError("bem backend does not support spatially varying material fields")
         self.k = cfg.k0
         self.total_dofs = int(np.prod(cfg.domain.grid_size))
         self.rtol = float(options.get("bem_rtol", 1e-5))

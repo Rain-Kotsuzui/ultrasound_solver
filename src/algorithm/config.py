@@ -92,30 +92,23 @@ class IOConfig:
 
 @dataclass
 class TrainingConfig:
-    loss_type: str = "field_match"
-    initial_phase: str = "geometric"
-    compare_geometric: bool = False
+    """Options for response basis storage and control phase optimization."""
+
+    loss_type: str = "focal_pressure"
+    initial_phase: str = "response"
     phase_basis_file: str = "phase_response_basis.npy"
     phase_basis_batch_size: int = 8
     voxel_chunk_size: int = 262144
     load_basis_to_gpu: bool = True
-    release_factor_after_basis: bool = True
     target_field_file: str = ""
-    target_peak_pressure: float = 600.0
-    target_sigma: float = 0.006
-    background_pressure: float = 0.0
     target_weight: float = 1.0
-    background_weight: float = 0.05
-    target_radius: float = 0.006
+    background_weight: float = 0.0
     source_exclusion_layers: int = 4
-    sidelobe_temperature: float = 25.0
     iterations: int = 100
     seed: int = 0
     max_evaluations: int = 10000
     max_seconds: float = 0.0
     show_loss_curve: bool = True
-    loss_curve_update_interval: int = 1
-    loss_curve_pause_seconds: float = 0.01
 
 
 @dataclass
@@ -135,8 +128,8 @@ class SimulationConfig:
     same_phase_rad: float = 0.0
 
     def __post_init__(self):
-        if self.mode not in {"phase_optimization", "same_phase", "sdf_inverse"}:
-            raise ValueError("mode must be phase_optimization, same_phase or sdf_inverse")
+        if self.mode not in {"phase_optimization", "same_phase"}:
+            raise ValueError("mode must be phase_optimization or same_phase")
         if not np.isfinite(self.same_phase_rad):
             raise ValueError("same_phase_rad must be finite")
         if not isinstance(self.algorithm_options, dict):

@@ -19,7 +19,7 @@ else:
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_FILE = (
-    REPOSITORY_ROOT / "src" / "examples" / "pde_homogeneous_16x16.yaml"
+    REPOSITORY_ROOT / "src" / "examples" / "bem_free_16x16.yaml"
 )
 PHASE_CACHE_FILE = (
     REPOSITORY_ROOT
@@ -144,7 +144,7 @@ def optimize_target_points(
         sys.path.insert(0, src_path)
 
     from algorithm.config import SimulationConfig
-    from algorithm.solvers import HelmholtzDirectSolver
+    from algorithm.bem.scene_solver import BemSceneSolver
     from algorithm.training.target_response_optimizer import optimize_focal_response
 
     base_config = SimulationConfig.from_yaml(str(config_file))
@@ -158,7 +158,7 @@ def optimize_target_points(
     best_losses = np.empty(point_count, dtype=np.float64)
     evaluations = np.empty(point_count, dtype=np.int64)
 
-    solver = HelmholtzDirectSolver(base_config)
+    solver = BemSceneSolver(base_config)
     if (base_config.algorithm != "adjoint"
             or base_config.algorithm_options.get("optimizer", "adam") != "lbfgsb"
             or base_config.training.loss_type != "focal_pressure"
@@ -193,7 +193,7 @@ def optimize_target_points(
             else:
                 raise ValueError("Unsupported initial_phase")
             print(
-                f"\n[PDE 预计算] 点 {index + 1:02d}/{point_count}: "
+                f"\n[BEM 预计算] 点 {index + 1:02d}/{point_count}: "
                 f"({point[0]:.4f}, {point[1]:.4f}, {point[2]:.4f}) m"
             )
             result = optimize_focal_response(
@@ -204,7 +204,7 @@ def optimize_target_points(
             )
             if not result.success and result.amplitude_efficiency < 1-1e-8:
                 raise RuntimeError(
-                    f"PDE target optimization failed: {result.message}; "
+                    f"BEM target optimization failed: {result.message}; "
                     f"efficiency={result.amplitude_efficiency:.9f}"
                 )
             phases[index] = result.phases
@@ -212,7 +212,7 @@ def optimize_target_points(
             best_losses[index] = result.loss*base_config.training.target_weight
             evaluations[index] = result.field_evaluations
             print(
-                f"[PDE 预计算] loss={result.loss:.6f}, "
+                f"[BEM 预计算] loss={result.loss:.6f}, "
                 f"振幅上限效率={result.amplitude_efficiency:.9%}, "
                 f"场评估={result.field_evaluations}"
             )
