@@ -60,14 +60,16 @@ def aperture_response(bem, target, direct, scattered, rtol, x0=None, incident=No
     return row, u, info
 
 
-def aperture_responses(bem, targets, direct, scattered, rtol, X0=None, incidents=None, timings=None):
+def aperture_responses(bem, targets, direct, scattered, rtol, X0=None, incidents=None, timings=None,
+                       *, direct_by_target=None):
     """``aperture_response`` for several targets with one lockstep GMRES solve (one pass
     over the matrix per step for all of them). ``incidents`` optionally passes the
     monopoles' (value, gradient) on the surface, one pair per target.
     Returns (rows (K, transducers), surface densities U (n, K) or None, info or None)."""
     targets = np.atleast_2d(np.asarray(targets, float))
     clock = _Clock(timings)
-    rows = cp.stack([direct.integrate(bem.point_field(direct.points, t)) for t in targets])
+    apertures = (direct,) * len(targets) if direct_by_target is None else direct_by_target
+    rows = cp.stack([a.integrate(bem.point_field(a.points, t)) for t, a in zip(targets, apertures, strict=True)])
     clock("direct")
     if bem.n == 0:
         return rows, None, None
@@ -113,7 +115,8 @@ class FocusSession:
 
     def __init__(self, transducer_centers, diameter, k, planes=((2, 0.0),), rtol=1e-2,
                  direct_orders=(32, 128), scattered_orders=(3, 8), block_size=512, half_precision=True,
-                 preconditioner_refresh=10):
+                 preconditioner_refresh=10, *, direct_order_region=None):
+        """Optionally use alternate direct orders in an inclusive (min_xyz, max_xyz, orders) region."""
         self.k = float(k)
         self.block_size = block_size
         self.half_precision = half_precision
@@ -121,6 +124,15 @@ class FocusSession:
         self.rtol = float(rtol)
         self.centers = np.asarray(transducer_centers, float)
         self.direct = Apertures(self.centers, diameter, direct_orders)
+        self._local_direct = None
+        if direct_order_region is not None:
+            lower, upper, orders = direct_order_region
+            bounds = np.asarray((lower, upper), dtype=float)
+            if (bounds.shape != (2, 3) or not np.isfinite(bounds).all()
+                    or np.any(bounds[0] > bounds[1])):
+                raise ValueError("invalid direct aperture region")
+            self._direct_bounds = bounds
+            self._local_direct = Apertures(self.centers, diameter, orders)
         self.scattered = Apertures(self.centers, diameter, scattered_orders)
         self.bem = None
         self._previous = {}
@@ -183,6 +195,13 @@ class FocusSession:
             return True
         return last_iterations <= 1.5 * self._fresh_iterations + 1
 
+    def _direct_for_target(self, target):
+        if self._local_direct is not None:
+            lower, upper = self._direct_bounds
+            if np.all((target >= lower) & (target <= upper)):
+                return self._local_direct
+        return self.direct
+
     def response_row(self, target, slot=0):
         """Complex response of the target point to each transducer (unit drive, 1/m).
         ``slot`` identifies the focus across frames for the warm start."""
@@ -196,7 +215,8 @@ class FocusSession:
                 u_old, value_old = self._previous[slot]
                 x0 = (u_old * (incident[0] / value_old)).astype(cp.complex64)
         clock("incident")
-        row, u, info = aperture_response(bem, target, self.direct, self.scattered, self.rtol, x0,
+        direct = self._direct_for_target(target)
+        row, u, info = aperture_response(bem, target, direct, self.scattered, self.rtol, x0,
                                          incident, timings)
         if u is not None:
             self._previous[slot] = (u, incident[0])
@@ -234,8 +254,10 @@ class FocusSession:
                     u_old, value_old = self._previous[slot]
                     X0[:, slot] = u_old * (incidents[slot][0] / value_old)
         clock("incident")
+        direct_by_target = (tuple(self._direct_for_target(t) for t in targets)
+                            if self._local_direct is not None else None)
         rows, U, info = aperture_responses(bem, targets, self.direct, self.scattered, self.rtol, X0,
-                                           incidents, timings)
+                                           incidents, timings, direct_by_target=direct_by_target)
         if U is not None:
             for slot in range(len(targets)):
                 self._previous[slot] = (U[:, slot], incidents[slot][0])

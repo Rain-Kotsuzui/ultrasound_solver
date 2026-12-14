@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "defaultActionId": "offline-twin",
+  "actions": [
+    {
+      "id": "offline-twin",
+      "name": "离线手部交互与 BEM 验证",
+      "command": "conda run --no-capture-output -n srt python control/digital_twin_gui.py --demo --verify-dir outputs/digital_twin/cube_interactive --keep-open",
+      "cwd": ".",
+      "background": true,
+      "source": "agent",
+      "readiness": {
+        "outputPatterns": ["Offline verification passed:"],
+        "timeoutMs": 240000
+      },
+      "open": {
+        "type": "terminal"
+      }
+    }
+  ]
+}

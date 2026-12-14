@@ -16,19 +16,22 @@ https://mano.is.tue.mpg.de/
 The MANO files require account login and license acceptance. Do not commit the
 `.pkl` files; they are ignored by `.gitignore`.
 
-After placing the files, run:
+The integrated offline editor uses the right-hand model, fixed shape coefficients,
+bounded joint rotations and a closed wrist cap. Launch from the project root:
 
 ```powershell
-C:\Users\Admin\miniconda3\envs\srt\python.exe scripts\hand_dataset\preview_mano_pose.py `
-  --mano-model-dir models\mano `
-  --params-json configs\mano\zero_pose_right.json `
-  --output-dir outputs\mano_pose_preview
+conda activate srt
+python -m pip install -r requirements.txt -r requirements-tracking.txt
+python control/digital_twin_gui.py --demo
 ```
 
-Then run BEM:
+The same MANO vertices and capped faces are rendered and passed to the built-in
+BEM. Dragging uses inverse kinematics with fixed bone lengths, rather than moving
+individual skin vertices. The model files remain local and ignored by Git.
+See [the digital twin guide](../../docs/HAND_DIGITAL_TWIN.md) for the angle limits
+and verification command. The older static BEM example uses
+`data/meshes/hand_watertight.vtk`, not this articulated model:
 
 ```powershell
-C:\Users\Admin\miniconda3\envs\srt\python.exe scripts\hand_dataset\run_mano_hand_bem_demo.py `
-  --mano-scene-mesh outputs\mano_pose_preview\mano_scene_hand.vtk `
-  --output-dir outputs\mano_hand_bem_demo
+python src/main.py --config src/examples/bem_hand_16x16.yaml
 ```

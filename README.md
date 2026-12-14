@@ -10,9 +10,12 @@
 python src/main.py
 python src/main.py --config src/examples/bem_hand_16x16.yaml
 python control/realtime_gui.py
+python control/digital_twin_gui.py --demo
 ```
 
 主入口默认只计算目标响应与相位；`--field` 额外采样空间声场。相位输出为连续弧度值，硬件映射、校准和量化由控制服务完成。
+
+手部数字孪生窗口集成同学仓库的 MediaPipe 跟踪、RealSense 深度与阵列标定，接入本项目 BEM 输出 256 通道相位。安装 `requirements-tracking.txt` 后运行 `python control/digital_twin_gui.py`；`--demo` 使用本地 MANO 手模型，支持视平面拖动、固定骨长与关节限幅、平移全手、移动焦点并重新求解，不需要相机或标定。详见 [手部数字孪生](docs/HAND_DIGITAL_TWIN.md)。
 
 ## 结构
 
@@ -23,6 +26,7 @@ python control/realtime_gui.py
 | `src/algorithm/training/` | 场响应基存储与控制脚本的目标响应优化 |
 | `src/main.py` | BEM 求解和相位文件导出 |
 | `control/` | 实时 GUI、轨迹、HTTP 服务与串口控制 |
+| `control/tracking/` | 迁入的手部跟踪模块、闭合表面重建和 BEM 接口 |
 | `src/hardware/` | Ultraino 接口和校准工具 |
 | `src/examples/` | 无障碍物与手部场景配置 |
 | `data/meshes/` | 可运行的手部示例网格 |
@@ -33,6 +37,7 @@ python control/realtime_gui.py
 
 - [运行说明](src/README.md)
 - [控制链路](control/README.md)
+- [手部数字孪生](docs/HAND_DIGITAL_TWIN.md)
 - [BEM 实时接口](docs/BEM_REALTIME_FOCUSING.md)
 - [BEM 数学说明](docs/BEM_MATHEMATICAL_JUSTIFICATION.md)
 - [当前版本效率实测](docs/BEM_MERGED_EFFICIENCY_RESULT.md)
